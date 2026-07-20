@@ -1,0 +1,9 @@
+# Toolchain installs (local, reproducible via npm i)
+tools/luacheck/node_modules/
+tools/lovejs/node_modules/
+tools/luacheck/package-lock.json
+tools/lovejs/package-lock.json
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

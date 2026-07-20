@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, minimum-scale=1, maximum-scale=1">
+    <title>Balatro</title>
+    <style>
+      html, body {
+        margin: 0; padding: 0;
+        width: 100%; height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      /* Flexbox centers the canvas; the black body background is the
+         letterbox/pillarbox fill. */
+      #stage {
+        position: fixed; inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #canvas {
+        outline: none;
+        border: 0;
+        /* Emscripten maps mouse events through getBoundingClientRect(), so
+           CSS scaling keeps pointer coordinates accurate automatically. */
+      }
+      #loadingCanvas {
+        position: fixed; top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+    </div>
+    <canvas id="loadingCanvas" oncontextmenu="event.preventDefault()" width="800" height="600"></canvas>
+
+    <script type='text/javascript'>
+      // ---- Loading screen (from the stock love.js shell) -------------------
+      var loadingContext = document.getElementById('loadingCanvas').getContext('2d');
+      function drawLoadingText(text) {
+        var lc = loadingContext.canvas;
+        loadingContext.fillStyle = "rgb(142, 195, 227)";
+        loadingContext.fillRect(0, 0, lc.scrollWidth, lc.scrollHeight);
+        loadingContext.font = '2em arial';
+        loadingContext.textAlign = 'center';
+        loadingContext.fillStyle = "rgb( 11, 86, 117 )";
+        loadingContext.fillText(text, lc.scrollWidth / 2, lc.scrollHeight / 2);
+        loadingContext.fillText("Powered By Emscripten.", lc.scrollWidth / 2, lc.scrollHeight / 4);
+        loadingContext.fillText("Powered By LÖVE.", lc.scrollWidth / 2, lc.scrollHeight / 4 * 3);
+      }
+
+      window.onload = function () { window.focus(); };
+      window.onclick = function () { window.focus(); };
+
+      window.addEventListener("keydown", function(e) {
+        // stop space/arrows from scrolling the page
+        if([32, 37, 38, 39, 40].indexOf(e.keyCode) > -1) {
+          e.preventDefault();
+        }
+      }, false);
+
+      // ---- Aspect-preserving canvas scaler ---------------------------------
+      // The LÖVE runtime owns canvas.width/height (the backing store). We
+      // only touch the CSS size: scale = min(vw/W, vh/H), centered by the
+      // flexbox #stage. Bars are the body background. A MutationObserver
+      // re-fits whenever the game changes its internal resolution.
+      var gameCanvas = document.getElementById('canvas');
+
+      function fitCanvas() {
+        var W = gameCanvas.width, H = gameCanvas.height;
+        if (!W || !H) return;
+        var scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+        gameCanvas.style.width  = Math.floor(W * scale) + 'px';
+        gameCanvas.style.height = Math.floor(H * scale) + 'px';
+      }
+      window.addEventListener('resize', fitCanvas);
+      new MutationObserver(fitCanvas)
+        .observe(gameCanvas, { attributes: true, attributeFilter: ['width', 'height'] });
+      fitCanvas();
+
+      // ---- Emscripten module config ----------------------------------------
+      // INITIAL_MEMORY must match the value passed to love.js -m at build
+      // time; the glue reads it from here.
+      var Module = {
+        arguments: ["./game.love"],
+        INITIAL_MEMORY: 536870912,
+        printErr: console.error.bind(console),
+        canvas: (function() {
+          gameCanvas.addEventListener("webglcontextlost", function(e) {
+            alert('WebGL context lost. You will need to reload the page.');
+            e.preventDefault();
+          }, false);
+          return gameCanvas;
+        })(),
+        setStatus: function(text) {
+          if (text) {
+            drawLoadingText(text);
+          } else if (Module.remainingDependencies === 0) {
+            document.getElementById('loadingCanvas').style.display = 'none';
+            fitCanvas();
+          }
+        },
+        totalDependencies: 0,
+        remainingDependencies: 0,
+        monitorRunDependencies: function(left) {
+          this.remainingDependencies = left;
+          this.totalDependencies = Math.max(this.totalDependencies, left);
+          Module.setStatus(left ? 'Preparing... (' + (this.totalDependencies-left) + '/' + this.totalDependencies + ')' : 'All downloads complete.');
+        }
+      };
+      Module.setStatus('Downloading...');
+      window.onerror = function(event) {
+        Module.setStatus('Exception thrown, see JavaScript console');
+        Module.setStatus = function(text) {
+          if (text) Module.printErr('[post-exception status] ' + text);
+        };
+      };
+
+      var applicationLoad = function(e) {
+        Love(Module);
+      };
+    </script>
+    <script type="text/javascript" src="game.js"></script>
+    <script async type="text/javascript" src="love.js" onload="applicationLoad(this)"></script>
+  </body>
+</html>
