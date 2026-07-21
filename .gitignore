@@ -7,3 +7,10 @@ tools/lovejs/package-lock.json
 # OS / editor noise
 .DS_Store
 Thumbs.db
+
+# Desktop game install artifacts (never committed; the web port sources live in extracted/)
+Balatro.exe
+*.dll
+steam_appid.txt
+license.txt
+readme.txt
