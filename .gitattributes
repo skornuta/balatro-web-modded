@@ -1,3 +1,4 @@
+# Large binary artifacts -> Git LFS (keeps clone/fetch fast)
 game.love filter=lfs diff=lfs merge=lfs -text
 web-build/game.data filter=lfs diff=lfs merge=lfs -text
 web-build/love.wasm filter=lfs diff=lfs merge=lfs -text
