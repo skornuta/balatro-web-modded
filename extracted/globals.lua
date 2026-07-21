@@ -78,7 +78,7 @@ function Game:set_globals()
         self.F_VERBOSE = false
         self.F_NO_ACHIEVEMENTS = true
         self.F_ENGLISH_ONLY = nil
-        
+
         self.F_EXTERNAL_LINKS = false
         self.F_HIDE_BG = true
     end
@@ -96,7 +96,7 @@ function Game:set_globals()
         self.F_RUMBLE = 0.5
         self.F_CTA = false
         self.F_VERBOSE = false
-        
+
         self.F_GUIDE = true
         self.F_PS4_PLAYSTATION_GLYPHS = false
 
@@ -170,7 +170,9 @@ function Game:set_globals()
             game_sounds_volume = 100,
         },
         WINDOW = {
-            screenmode = 'Borderless',
+            --love.js cannot enter fullscreen at boot (browsers require a user
+            --gesture); starting 'Borderless' leaves a black, zero-sized canvas
+            screenmode = (love.system.getOS() == 'Web') and 'Windowed' or 'Borderless',
             vsync = 1,
             selected_display = 1,
             display_names = {'[NONE]'},
@@ -196,6 +198,7 @@ function Game:set_globals()
             bloom = 1
         },
     }
+
 
     self.COLLABS = {
         pos = { Jack = {x=0,y=0}, Queen = {x=1,y=0}, King = {x=2,y=0} },
@@ -367,7 +370,7 @@ function Game:set_globals()
         IMPORTANT = HEX("ff9a00"),
         GOLD = HEX('eac058'),
         YELLOW = {1,1,0,1},
-        CLEAR = {0, 0, 0, 0}, 
+        CLEAR = {0, 0, 0, 0},
         WHITE = {1,1,1,1},
         PURPLE = HEX('8867a5'),
         BLACK = HEX("374244"),--4f6367"),
@@ -431,7 +434,7 @@ function Game:set_globals()
             Planet = HEX("424e54"),
             Spectral = HEX('424e54'),
             Voucher = HEX("424e54"),
-        }, 
+        },
         SECONDARY_SET = {
             Default = HEX("9bb6bdFF"),
             Enhanced = HEX("8389DDFF"),
@@ -441,7 +444,7 @@ function Game:set_globals()
             Spectral = HEX('4584fa'),
             Voucher = HEX("fd682b"),
             Edition = HEX("4ca893"),
-        }, 
+        },
         RARITY = {
             HEX('009dff'),--HEX("708b91"),
             HEX("4BC292"),
@@ -458,8 +461,8 @@ function Game:set_globals()
             HEX("efefef"),
             HEX("95acff"),
             HEX("65efaf"),
-            HEX('fae37e'), 
-            HEX('ffc052'), 
+            HEX('fae37e'),
+            HEX('ffc052'),
             HEX('f87d75'),
             HEX('caa0ef')
         },

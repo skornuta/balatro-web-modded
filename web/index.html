@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, minimum-scale=1, maximum-scale=1">
+    <link rel="icon" href="data:,">
     <title>Balatro</title>
     <style>
       html, body {
@@ -69,6 +70,12 @@
       // flexbox #stage. Bars are the body background. A MutationObserver
       // re-fits whenever the game changes its internal resolution.
       var gameCanvas = document.getElementById('canvas');
+
+      // Give LÖVE a real window size before boot: without explicit dimensions
+      // the canvas defaults to 300x150 and the game's Windowed mode math
+      // (0.8x of that) produces a postage-stamp window.
+      gameCanvas.width  = window.innerWidth  || 1280;
+      gameCanvas.height = window.innerHeight || 720;
 
       function fitCanvas() {
         var W = gameCanvas.width, H = gameCanvas.height;

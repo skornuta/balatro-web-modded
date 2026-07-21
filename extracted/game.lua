@@ -130,6 +130,13 @@ function Game:start_up()
         if G.F_HTTP_SCORES then
             G.HTTP_MANAGER.thread:start()
         end
+    else
+        --love.js: no thread, and F_HTTP_SCORES is false anyway; the update
+        --loop still pops in_channel every frame, so provide inert channels
+        G.HTTP_MANAGER = {
+            out_channel = {push = function() end},
+            in_channel = {pop = function() return nil end}
+        }
     end
 
     --Load all shaders from resources
@@ -1093,11 +1100,14 @@ function Game:set_render_settings()
         {name = "localthunk_logo", path = "resources/textures/1x/localthunk-logo.png", px=1390,py=560}
     }
 
+    --WebGL1 (love.js) rejects mipmaps on non-power-of-two atlases; skip them on Web
+    local atlas_mipmaps = love.system.getOS() ~= 'Web'
+
     --Load in all atli defined above
     for i=1, #self.animation_atli do
         self.ANIMATION_ATLAS[self.animation_atli[i].name] = {}
         self.ANIMATION_ATLAS[self.animation_atli[i].name].name = self.animation_atli[i].name
-        self.ANIMATION_ATLAS[self.animation_atli[i].name].image = love.graphics.newImage(self.animation_atli[i].path, {mipmaps = true, dpiscale = self.SETTINGS.GRAPHICS.texture_scaling})
+        self.ANIMATION_ATLAS[self.animation_atli[i].name].image = love.graphics.newImage(self.animation_atli[i].path, {mipmaps = atlas_mipmaps, dpiscale = self.SETTINGS.GRAPHICS.texture_scaling})
         self.ANIMATION_ATLAS[self.animation_atli[i].name].px = self.animation_atli[i].px
         self.ANIMATION_ATLAS[self.animation_atli[i].name].py = self.animation_atli[i].py
         self.ANIMATION_ATLAS[self.animation_atli[i].name].frames = self.animation_atli[i].frames
@@ -1106,7 +1116,7 @@ function Game:set_render_settings()
     for i=1, #self.asset_atli do
         self.ASSET_ATLAS[self.asset_atli[i].name] = {}
         self.ASSET_ATLAS[self.asset_atli[i].name].name = self.asset_atli[i].name
-        self.ASSET_ATLAS[self.asset_atli[i].name].image = love.graphics.newImage(self.asset_atli[i].path, {mipmaps = true, dpiscale = self.SETTINGS.GRAPHICS.texture_scaling})
+        self.ASSET_ATLAS[self.asset_atli[i].name].image = love.graphics.newImage(self.asset_atli[i].path, {mipmaps = atlas_mipmaps, dpiscale = self.SETTINGS.GRAPHICS.texture_scaling})
         self.ASSET_ATLAS[self.asset_atli[i].name].type = self.asset_atli[i].type
         self.ASSET_ATLAS[self.asset_atli[i].name].px = self.asset_atli[i].px
         self.ASSET_ATLAS[self.asset_atli[i].name].py = self.asset_atli[i].py
@@ -1114,7 +1124,7 @@ function Game:set_render_settings()
     for i=1, #self.asset_images do
         self.ASSET_ATLAS[self.asset_images[i].name] = {}
         self.ASSET_ATLAS[self.asset_images[i].name].name = self.asset_images[i].name
-        self.ASSET_ATLAS[self.asset_images[i].name].image = love.graphics.newImage(self.asset_images[i].path, {mipmaps = true, dpiscale = 1})
+        self.ASSET_ATLAS[self.asset_images[i].name].image = love.graphics.newImage(self.asset_images[i].path, {mipmaps = atlas_mipmaps, dpiscale = 1})
         self.ASSET_ATLAS[self.asset_images[i].name].type = self.asset_images[i].type
         self.ASSET_ATLAS[self.asset_images[i].name].px = self.asset_images[i].px
         self.ASSET_ATLAS[self.asset_images[i].name].py = self.asset_images[i].py

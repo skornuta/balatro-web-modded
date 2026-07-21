@@ -199,6 +199,8 @@ end
 function love.errhand(msg)
 	if G.F_NO_ERROR_HAND then return end
 	msg = tostring(msg)
+	print('[web] ERROR: '..msg)
+	print('[web] TRACE: '..debug.traceback())
 
 	if G.SETTINGS.crashreports and _RELEASE_MODE and G.F_CRASH_REPORTS then 
 		local http_thread = love.thread.newThread([[
