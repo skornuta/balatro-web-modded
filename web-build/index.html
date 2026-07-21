@@ -12,6 +12,13 @@
         width: 100%; height: 100%;
         background: #000;
         overflow: hidden;
+        /* Touch hygiene: no scroll/pinch/double-tap-zoom gestures may steal
+           events from the game canvas; no tap highlight or text selection. */
+        touch-action: none;
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
       }
       /* Flexbox centers the canvas; the black body background is the
          letterbox/pillarbox fill. */
@@ -87,7 +94,40 @@
       window.addEventListener('resize', fitCanvas);
       new MutationObserver(fitCanvas)
         .observe(gameCanvas, { attributes: true, attributeFilter: ['width', 'height'] });
+      // Mobile: re-fit when the URL bar shows/hides, the device rotates, or
+      // the pinch-zoomed visual viewport changes. Also block iOS pinch-zoom.
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitCanvas);
+      }
+      window.addEventListener('orientationchange', function () { setTimeout(fitCanvas, 100); });
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+      document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
       fitCanvas();
+
+      // ---- IDBFS save flushing ---------------------------------------------
+      // The stock love.js glue mounts /home/web_user/love as IDBFS and only
+      // flushes on beforeunload -- unreliable on tab kill/mobile suspend.
+      // tools/build.py injects Module["FS"] into the glue; here we flush on a
+      // 15s interval and whenever the tab goes hidden. Reconciliation is a
+      // handful of tiny save files, so this never hitches mid-run.
+      var syncInFlight = false;
+      function flushSaves() {
+        if (!Module.FS || syncInFlight) return;
+        syncInFlight = true;
+        try {
+          Module.FS.syncfs(false, function (err) {
+            syncInFlight = false;
+            if (err) console.warn('[save] IDBFS flush failed:', err);
+          });
+        } catch (e) {
+          syncInFlight = false;
+          console.warn('[save] IDBFS flush error:', e);
+        }
+      }
+      setInterval(flushSaves, 15000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) flushSaves();
+      });
 
       // ---- Emscripten module config ----------------------------------------
       // INITIAL_MEMORY must match the value passed to love.js -m at build
