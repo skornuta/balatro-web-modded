@@ -13,6 +13,46 @@
 -- The 'done' message the real thread pushes back onto the channel is never
 -- consumed by main-thread code, so it is intentionally not reproduced.
 
+-- Balatro's whole procedural-generation layer (functions/misc_functions.lua
+-- pseudoseed/pseudorandom/pseudorandom_element) seeds math.random with a
+-- fractional value in [0, 1) - pseudohash() and pseudoseed() both reduce
+-- their result modulo 1. Desktop Balatro runs on LuaJIT, whose
+-- math.randomseed consumes the seed's full double bit pattern, so distinct
+-- fractional seeds really do produce distinct sequences.
+--
+-- love.js has no pthreads AND no JIT (LuaJIT cannot target wasm32), so it
+-- runs stock PUC-Lua 5.1, whose math.randomseed does `srand(luaL_checkint(...))`
+-- - the seed is truncated to a C int first. Every seed in [0, 1) truncates to
+-- 0, so every pseudorandom-seeded math.random() call collapses to the exact
+-- same underlying rand() state and becomes fully deterministic given the
+-- same argument count. This is silently wrong nearly everywhere (shops,
+-- editions, etc. stop varying), but it is fatal in
+-- functions/common_events.lua create_card()'s pool-resample loop:
+--   local it = 1
+--   while center == 'UNAVAILABLE' do
+--     it = it + 1
+--     center = pseudorandom_element(_pool, pseudoseed(_pool_key..'_resample'..it))
+--   end
+-- pseudorandom_element reseeds and draws an index on every call, so once the
+-- (now-constant) chosen index lands on an 'UNAVAILABLE' pool slot, the loop
+-- never terminates - a silent, un-yielding infinite loop on the only thread
+-- the browser has, which freezes the tab with no error or stack trace.
+--
+-- Fix: spread the seed's fractional precision across the full C-int range
+-- before handing it to the real math.randomseed, instead of letting the
+-- integer cast truncate it away. pseudoseed() values carry ~13 significant
+-- decimal digits (see the %.13f formatting in misc_functions.lua), so
+-- multiplying by 1e13 before reducing modulo a large range preserves that
+-- precision as integer variation. This also leaves ordinary large integer
+-- seeds (e.g. G.SEED below) well distributed rather than colliding.
+if love.system.getOS() == 'Web' then
+    local real_randomseed = math.randomseed
+    function math.randomseed(seed)
+        seed = tonumber(seed) or 0
+        real_randomseed(math.floor((seed * 1e13) % 2147483647))
+    end
+end
+
 WEB_SAVE_CHANNEL = {}
 
 local function handle_save_request(request)

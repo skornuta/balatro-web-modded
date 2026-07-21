@@ -2,7 +2,7 @@ VERSION = '1.0.1o'
 VERSION = VERSION..'-FULL'
 --check_version
 
---Globalss
+--Globals
 
 function Game:set_globals()
     self.VERSION = VERSION
